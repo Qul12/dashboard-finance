@@ -21,7 +21,9 @@ import {
     Tooltip, TooltipContent, TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useTransactions } from "@/hooks/use-transactions";
+import { useNotifications } from "@/hooks/use-notifications";
 import { usePreview } from "@/hooks/use-preview";
+
 import { categoryItems, type Transaction } from "@/lib/dummy-data";
 import { formatRupiah, formatShortDate } from "@/lib/utils";
 
@@ -29,7 +31,9 @@ const PAGE_SIZE = 8;
 
 export default function TransactionsPage() {
     const { transactions, editTransaction, deleteTransaction } = useTransactions();
+    const { addNotification } = useNotifications();
     const { previewMode } = usePreview();
+
     const isMobile = previewMode === "mobile";
 
     const [search, setSearch] = useState("");
@@ -57,14 +61,24 @@ export default function TransactionsPage() {
     const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
     const handleDelete = (id: string) => {
+        const tx = transactions.find((t) => t.id === id);
         setDeletingId(id);
         setTimeout(() => {
             deleteTransaction(id);
+            if (tx) {
+                addNotification({
+                    title: "Transaksi Dihapus",
+                    message: `${tx.description} — ${formatRupiah(tx.amount)} telah dihapus.`,
+                    time: "Baru saja",
+                    type: "error",
+                });
+            }
             setDeletingId(null);
             const newTotal = Math.max(1, Math.ceil((filtered.length - 1) / PAGE_SIZE));
             if (page > newTotal) setPage(newTotal);
         }, 300);
     };
+
 
     const openEdit = (tx: Transaction) => {
         setEditingTx(tx);
@@ -87,12 +101,19 @@ export default function TransactionsPage() {
             date: editDate,
             status: editStatus,
         });
+        addNotification({
+            title: "Transaksi Diperbarui",
+            message: `${editDesc} — ${formatRupiah(Number(editAmount))} telah diperbarui.`,
+            time: "Baru saja",
+            type: "info",
+        });
         setEditSaved(true);
         setTimeout(() => {
             setEditingTx(null);
             setEditSaved(false);
         }, 600);
     };
+
 
     const filteredEditCategories = categoryItems.filter((c) => c.type === editType);
 

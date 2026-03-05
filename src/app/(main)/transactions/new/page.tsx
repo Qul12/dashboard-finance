@@ -18,10 +18,15 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { categoryItems } from "@/lib/dummy-data";
 import { useTransactions } from "@/hooks/use-transactions";
+import { useNotifications } from "@/hooks/use-notifications";
+import { formatRupiah } from "@/lib/utils";
+
 
 export default function NewTransactionPage() {
     const router = useRouter();
     const { addTransaction } = useTransactions();
+    const { addNotification } = useNotifications();
+
 
     const [type, setType] = useState<"income" | "expense">("income");
     const [amount, setAmount] = useState("");
@@ -62,11 +67,22 @@ export default function NewTransactionPage() {
                 ...(type === "income" ? { client: entity } : { vendor: entity }),
                 status: "completed",
             });
+
+            // Add notification for the new transaction
+            const isIncome = type === "income";
+            addNotification({
+                title: isIncome ? "Pemasukan Baru" : "Pengeluaran Baru",
+                message: `${description.trim()} — ${formatRupiah(Number(amount))} (${categoryName})`,
+                time: "Baru saja",
+                type: isIncome ? "success" : "warning",
+            });
+
             setSaving(false);
             setSaved(true);
             setTimeout(() => {
                 router.push("/transactions");
             }, 800);
+
         }, 500);
     };
 
